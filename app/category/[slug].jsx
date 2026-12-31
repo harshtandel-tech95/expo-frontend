@@ -455,7 +455,7 @@ const Category = () => {
         }
 
         trackCategoryViewed({
-          id: collectionInfo?.id || "",
+          id: collectionInfo?.id || String(Array.isArray(slug) ? slug[0] : slug || ""),
           title: categoryTitle,
           productCount: totalProducts || products.length,
           subCategoryId,
@@ -568,9 +568,22 @@ const Category = () => {
     const exists = prev.some((o) => o.label === option.label);
 
     if (!exists) {
+      const collectionTitle = data?.pages?.[0]?.collection?.title;
+      const slugStr = String(Array.isArray(slug) ? slug[0] : slug || "");
+      const resolvedCategoryName =
+        collectionTitle ||
+        slugStr
+          .split("-")
+          .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ""))
+          .join(" ");
+      const filterGroupLabel = String(FILTER_CONFIG[groupKey]?.label || groupKey || "");
+      const rawOptionLabel =
+        groupKey === "Price"
+          ? formatPriceLabel(option?.label || option?.value || "")
+          : String(option?.label || option?.value || "");
       trackFilterApplied({
-        filterValue: String(option?.label || option?.value || ""),
-        category: String(FILTER_CONFIG[groupKey]?.label || groupKey || slug || ""),
+        filterValue: filterGroupLabel ? `${filterGroupLabel}: ${rawOptionLabel}` : rawOptionLabel,
+        category: resolvedCategoryName,
       });
     }
 

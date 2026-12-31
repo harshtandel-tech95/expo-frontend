@@ -34,6 +34,7 @@ import {
   pushPromoClick,
   logAddShippingInfo,
   trackContactUsClicked,
+  trackPickupStoreSelected,
   mapCartLine,
 } from "@/lib/analytics";
 import { openWhatsApp } from "@/utils/whatsapp";
@@ -407,6 +408,7 @@ export default function ShippingScreen() {
 
       setStores(storesWithDistance);
       setSelectedStore(storesWithDistance[0]);
+      trackPickupStoreSelected(getStoreDisplayName(storesWithDistance[0]));
     } catch (error) {
       Alert.alert("Location unavailable", "Unable to get your current location.");
     } finally {
@@ -637,6 +639,9 @@ export default function ShippingScreen() {
                   style={[styles.deliverySlot, deliveryType !== type && styles.deliverySlotInactive]}
                   onPress={() => {
                     setDeliveryType(type);
+                    if (type === "pickup" && selectedStore) {
+                      trackPickupStoreSelected(getStoreDisplayName(selectedStore));
+                    }
                     pushPromoClick({
                       creative_name: "Shipping Delivery Method",
                       promo_id: type,

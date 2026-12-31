@@ -21,7 +21,7 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import AddressFormSheet from "@/components/AddressFormSheet";
 import StoreSelectionSheet from "@/components/StoreSelectionSheet";
 import DgrpRazorpayModal from "@/components/dgrp/DgrpRazorpayModal";
-import { fetchCustomerAddresses } from "@/lib/api";
+import { API_BASE_URL, fetchCustomerAddresses } from "@/lib/api";
 import { globalLoginSheetRef } from "@/utils/globalRefs";
 import {
   FALLBACK_DGRP_TERMS,
@@ -34,12 +34,14 @@ import {
   verifyDgrpAdvancePayment,
 } from "@/lib/dgrpApi";
 import {
+  getNumericId,
   logAddPaymentInfo,
   logBeginCheckout,
   logPurchase,
   pushPageView,
   pushPaymentFailure,
   pushPromoClick,
+  trackPickupStoreSelected,
 } from "@/lib/analytics";
 import { trackWebEngage } from "@/lib/webengage";
 
@@ -131,6 +133,7 @@ export default function DgrpCheckoutScreen() {
   const [addresses, setAddresses] = useState([]);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const [stores, setStores] = useState([]);
   const [selectedStore, setSelectedStore] = useState(null);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
@@ -175,7 +178,7 @@ export default function DgrpCheckoutScreen() {
       source,
     });
     trackWebEngage("dgrp_view_plan", {
-      product_id: String(productData.productId || ""),
+      product_id: getNumericId(productData.productId),
       product_name: productData.title || "",
       sku: productData.sku || "",
       product_price: currentPrice,
@@ -221,11 +224,40 @@ export default function DgrpCheckoutScreen() {
     }
   }, [accessToken]);
 
-  useEffect(() => {
-    if (step === 2 && accessToken) {
-      loadAddresses();
+  const loadStores = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/stores`);
+      const data = await res.json();
+      const raw = Array.isArray(data?.stores) ? data.stores : [];
+      const list = raw.filter((s) => {
+        if (s.type && s.type !== "store") return false;
+        if ((s.status || "open") !== "open") return false;
+        const combined = `${s?.name || ""} ${s?.title || ""} ${s?.address || ""} ${s?.address1 || ""} ${s?.city || ""}`.toLowerCase();
+        return !combined.includes("divinecarat") && !combined.includes("head office") && !combined.includes("dlh park");
+      });
+      setStores(list);
+      setSelectedStore((curr) => curr || list[0] || null);
+      return list;
+    } catch {
+      return [];
     }
-  }, [step, accessToken, loadAddresses]);
+  }, []);
+
+  const openStorePicker = useCallback(async () => {
+    const list = stores.length > 0 ? stores : await loadStores();
+    if (!list.length) {
+      Toast.show({ type: "info", text1: "No pickup stores available right now" });
+      return;
+    }
+    storeSheetRef.current?.present?.(list);
+  }, [stores, loadStores]);
+
+  useEffect(() => {
+    if (step === 2) {
+      if (accessToken) loadAddresses();
+      if (stores.length === 0) loadStores();
+    }
+  }, [step, accessToken, loadAddresses, loadStores, stores.length]);
 
   const selectedAddress = useMemo(
     () => addresses.find((a) => a.id === selectedAddressId) || addresses[0] || null,
@@ -243,7 +275,7 @@ export default function DgrpCheckoutScreen() {
       source,
     });
     trackWebEngage("dgrp_checkout_started", {
-      product_id: String(productData.productId || ""),
+      product_id: getNumericId(productData.productId),
       product_name: productData.title || "",
       sku: productData.sku || "",
       product_price: currentPrice,
@@ -751,7 +783,14 @@ export default function DgrpCheckoutScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.segmentBtn, deliveryMethod === "pickup" && styles.segmentBtnActive]}
-                onPress={() => setDeliveryMethod("pickup")}
+                onPress={() => {
+                  setDeliveryMethod("pickup");
+                  if (selectedStore) {
+                    trackPickupStoreSelected(getStoreName(selectedStore));
+                  } else if (stores.length === 0) {
+                    loadStores();
+                  }
+                }}
                 activeOpacity={0.85}
               >
                 <Ionicons
@@ -776,7 +815,7 @@ export default function DgrpCheckoutScreen() {
                 <View style={styles.cardHeaderRow}>
                   <Text style={styles.cardTitle}>Delivery Address</Text>
                   <TouchableOpacity
-                    onPress={() => addressSheetRef.current?.open?.()}
+                    onPress={() => addressSheetRef.current?.present?.()}
                     hitSlop={8}
                   >
                     <Text style={styles.addNewText}>+ Add new</Text>
@@ -788,7 +827,7 @@ export default function DgrpCheckoutScreen() {
                 ) : addresses.length === 0 ? (
                   <TouchableOpacity
                     style={styles.emptyAddressBtn}
-                    onPress={() => addressSheetRef.current?.open?.()}
+                    onPress={() => addressSheetRef.current?.present?.()}
                   >
                     <Ionicons name="add-circle-outline" size={20} color={BRAND_BROWN} />
                     <Text style={styles.emptyAddressText}>Add a delivery address</Text>
@@ -824,7 +863,7 @@ export default function DgrpCheckoutScreen() {
                               )}
                             </View>
                             <TouchableOpacity
-                              onPress={() => addressSheetRef.current?.open?.(addr)}
+                              onPress={() => addressSheetRef.current?.present?.(addr)}
                               hitSlop={8}
                             >
                               <Text style={styles.editAddrText}>Edit</Text>
@@ -844,7 +883,7 @@ export default function DgrpCheckoutScreen() {
               <View style={styles.card}>
                 <View style={styles.cardHeaderRow}>
                   <Text style={styles.cardTitle}>Pickup Store</Text>
-                  <TouchableOpacity onPress={() => storeSheetRef.current?.open?.()} hitSlop={8}>
+                  <TouchableOpacity onPress={openStorePicker} hitSlop={8}>
                     <Text style={styles.addNewText}>
                       {selectedStore ? "Change store" : "Select store"}
                     </Text>
@@ -865,7 +904,7 @@ export default function DgrpCheckoutScreen() {
                 ) : (
                   <TouchableOpacity
                     style={styles.emptyAddressBtn}
-                    onPress={() => storeSheetRef.current?.open?.()}
+                    onPress={openStorePicker}
                   >
                     <Ionicons name="storefront-outline" size={20} color={BRAND_BROWN} />
                     <Text style={styles.emptyAddressText}>Choose a Lucira store for pickup</Text>
