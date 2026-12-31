@@ -29,6 +29,7 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://server.lucirajewelry.com",
         "EXPO_PUBLIC_WEBENGAGE_LICENSE_CODE": "76ab8b1",
         "EXPO_PUBLIC_WEBENGAGE_ENV": "us",
+        "EXPO_PUBLIC_WEBENGAGE_DEBUG": "true",
         "WEBENGAGE_DISABLE_SPM": "true"
       }
     },
@@ -42,6 +43,7 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://server.lucirajewelry.com",
         "EXPO_PUBLIC_WEBENGAGE_LICENSE_CODE": "76ab8b1",
         "EXPO_PUBLIC_WEBENGAGE_ENV": "us",
+        "EXPO_PUBLIC_WEBENGAGE_DEBUG": "true",
         "WEBENGAGE_DISABLE_SPM": "true"
       }
     }
