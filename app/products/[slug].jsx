@@ -61,7 +61,7 @@ import {
 } from "@/constants/drawerStyles";
 import Toast from 'react-native-toast-message';
 import * as Location from 'expo-location';
-import { pushPageView, pushProductView, pushPromoClick, logAddToCart, trackPriceBreakup, trackStoreVisit, trackViewSimilarClicked, trackBookAppointmentClicked, trackBookTrialClicked, trackVariantSelected, trackContactUsClicked } from "@/lib/analytics";
+import { getProductSku, pushPageView, pushProductView, pushPromoClick, logAddToCart, trackPriceBreakup, trackStoreVisit, trackViewSimilarClicked, trackBookAppointmentClicked, trackBookTrialClicked, trackVariantSelected, trackContactUsClicked } from "@/lib/analytics";
 import { computeDgrpPlan, formatInr } from "@/lib/dgrpApi";
 import { updateFloatingScroll, removeFloatingScroll } from "@/utils/stickyCtaHeight";
 import { openWhatsApp, buildProductWebUrl, setWhatsAppPageContext, clearWhatsAppPageContext } from "@/utils/whatsapp";
@@ -368,6 +368,9 @@ const Product = () => {
       promo_id: String(product?.handle || product?.id || ""),
       promo_name: product?.title || "",
       location_id: "pdp",
+      product_id: String(product?.shopifyId || product?.id || ""),
+      variant_id: String(product?.defaultVariant?.id || product?.variantId || product?.variants?.[0]?.id || ""),
+      sku: getProductSku(product),
       source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
     });
     trackViewSimilarClicked();
@@ -679,6 +682,7 @@ const Product = () => {
   /* ================= ADD TO CART ================= */
   const dispatch = useDispatch();
   const userToken = useSelector((s) => s.auth.accessToken);
+  const user = useSelector((s) => s.auth.user);
   // "FREE ₹500 on completing your profile" — signed-in + incomplete only (website rule).
   const { showPrompt: showProfilePromo } = useProfileCompletion();
 
@@ -832,6 +836,9 @@ const Product = () => {
   const userVariantChangeRef = useRef(false);
   useEffect(() => {
     if (!product || (!product.id && !product.shopifyId)) return;
+    // Opened from a product card, `product` is first the card's snippet (no variants), and this
+    // event fires once only: wait for the full product so sku & variantId are not blank.
+    if (!data?.product && !isError) return;
     const resolvedVariant = activeVariant || product.defaultVariant || product?.variants?.[0];
     // Wait until a variant with SKU/ID is available when product has variants, so sku & variantId are never blank.
     if (!resolvedVariant?.id && Array.isArray(product.variants) && product.variants.length > 0) return;
@@ -865,14 +872,14 @@ const Product = () => {
       shopifyId: product.shopifyId,
       product_id: prodId,
       product_name: prodName,
-      sku: resolvedVariant?.sku || product?.variants?.[0]?.sku || "",
+      sku: resolvedVariant?.sku || product?.variants?.[0]?.sku || product.sku || "",
       productType: product.productType || product.type || "",
       category: product.category || product.productType || product.type || "Jewelry",
       price: sellingPrice,
       comparePrice,
       // WebEngage productView fields.
       handle: product.handle || productSlug,
-      variantId: resolvedVariant?.id || resolvedVariant?.shopifyId || "",
+      variantId: resolvedVariant?.id || resolvedVariant?.shopifyId || product.variantId || "",
       vendor: product.vendor || "",
       image: resolvedVariant?.image || product?.featuredImage || product?.media?.[0]?.url || product?.images?.[0] || "",
       tags: product.tags || "",
@@ -881,7 +888,7 @@ const Product = () => {
       available: resolvedVariant?.availableForSale ?? resolvedVariant?.inStock ?? product?.inStock ?? true,
       source,
     });
-  }, [product?.id, product?.shopifyId, productSlug, activeVariant?.id, activeVariant?.price]);
+  }, [product?.id, product?.shopifyId, productSlug, activeVariant?.id, activeVariant?.price, data?.product, isError]);
 
 
   /* ================= RENDER HELPERS (ADD HERE) ================= */
@@ -1349,8 +1356,8 @@ const Product = () => {
       gemstone_pcs: Number(raw.gemstone?.pcs || raw.gemstone?.pieces || 0),
       grand_total: Number(raw.total || activeVariant?.price || product?.price || 0),
       savings_amount: Number(raw.total_savings || savingsAmount || 0),
-      email: "",
-      phone: "",
+      email: user?.email || "",
+      phone: user?.phone || user?.mobile || "",
       source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
     });
     if (scrollRef.current) {
@@ -1446,8 +1453,9 @@ const Product = () => {
       promo_id: "bottom sticky cta",
       promo_name: product?.title || "",
       location_id: "pdp",
-      product_id: String(product?.id || product?.shopifyId || "").replace("gid://shopify/Product/", ""),
+      product_id: String(product?.shopifyId || product?.id || "").replace("gid://shopify/Product/", ""),
       variant_id: String(activeVariant?.id || "").replace("gid://shopify/ProductVariant/", ""),
+      sku: activeVariant?.sku || "",
       price: Number(activeVariant?.price || 0),
       offer_price: Number(activeVariant?.compare_price || activeVariant?.compareAtPrice || activeVariant?.price || 0),
       source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
@@ -1810,6 +1818,7 @@ const Product = () => {
                   location_id: "pdp",
                   product_id: String(product?.shopifyId || product?.id || ""),
                   product_name: product?.title || "",
+                  variant_id: String(activeVariant?.id || ""),
                   sku: activeVariant?.sku || "",
                   price: dgrpPlan.price,
                   advance_amount: dgrpPlan.advanceAmount,
@@ -2416,6 +2425,9 @@ const Product = () => {
             promo_id: String(product?.handle || product?.id || ""),
             promo_name: product?.title || "",
             location_id: "pdp",
+            product_id: String(product?.shopifyId || product?.id || ""),
+            variant_id: String(activeVariant?.id || ""),
+            sku: activeVariant?.sku || "",
             source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
           });
           trackContactUsClicked("WhatsApp");

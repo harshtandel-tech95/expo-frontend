@@ -738,8 +738,9 @@ const QuickAddSheet = forwardRef(
           promo_id: String(activeVariant?.id || product?.id || ""),
           promo_name: product?.title || "Product",
           location_id: locationId || "homepage",
-          product_id: String(product?.id || ""),
+          product_id: String(product?.shopifyId || product?.id || ""),
           variant_id: String(activeVariant?.id || ""),
+          sku: activeVariant?.sku || payload?.product?.sku || "",
           price: Number(payload.product.price || price || 0),
           offer_price: Number(
             payload.product.compareAtPrice || compare || price || 0

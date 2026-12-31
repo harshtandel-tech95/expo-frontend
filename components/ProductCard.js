@@ -582,7 +582,8 @@ function ProductCard({
       promo_name: item.title || "",
       location_id: "plp",
       product_id: String(item.shopifyId || item.id || ""),
-      variant_id: String(activeVariant?.id || ""),
+      variant_id: String(activeVariant?.id || item.variantId || ""),
+      sku: activeVariant?.sku || getProductSku(item),
       price: currentPrice,
       offer_price: currentComparePrice || currentPrice,
       source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
@@ -676,6 +677,9 @@ function ProductCard({
                 promo_id: String(item.handle || item.id || ""),
                 promo_name: item.title || "",
                 location_id: "plp",
+                product_id: String(item.shopifyId || item.id || ""),
+                variant_id: String(activeVariant?.id || item.variantId || ""),
+                sku: activeVariant?.sku || getProductSku(item),
                 source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
               });
               trackViewSimilarClicked();
@@ -696,6 +700,9 @@ function ProductCard({
                 promo_id: String(item.handle || item.id || ""),
                 promo_name: item.title || "",
                 location_id: "plp",
+                product_id: String(item.shopifyId || item.id || ""),
+                variant_id: String(activeVariant?.id || item.variantId || ""),
+                sku: activeVariant?.sku || getProductSku(item),
                 source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
               });
               trackProductVideoViewed({
@@ -801,6 +808,9 @@ function ProductCard({
                     promo_id: String(item.handle || item.id || ""),
                     promo_name: item.title || "",
                     location_id: "plp",
+                    product_id: String(item.shopifyId || item.id || ""),
+                    variant_id: String(activeVariant?.id || item.variantId || ""),
+                    sku: activeVariant?.sku || getProductSku(item),
                     source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
                   });
                   trackQuickAddClicked({
@@ -839,6 +849,9 @@ function ProductCard({
                     promo_id: String(item.handle || item.id || ""),
                     promo_name: item.title || "",
                     location_id: "plp",
+                    product_id: String(item.shopifyId || item.id || ""),
+                    variant_id: String(activeVariant?.id || item.variantId || ""),
+                    sku: activeVariant?.sku || getProductSku(item),
                     source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
                   });
                   trackViewSimilarClicked();

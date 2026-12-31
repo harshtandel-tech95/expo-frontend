@@ -256,6 +256,9 @@ const ProductImageSlider = ({
         promo_id: String(product?.handle || ""),
         promo_name: product?.title || title || "",
         location_id: "pdp",
+        product_id: String(product?.shopifyId || product?.id || ""),
+        variant_id: String(activeVariant?.id || ""),
+        sku: activeVariant?.sku || "",
         source: Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android" : "Web",
       });
       const url = `https://www.lucirajewelry.com/products/${product.handle}`;

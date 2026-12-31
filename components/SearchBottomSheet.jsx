@@ -40,7 +40,7 @@ import {
   fetchAnalyticsSearch,
   API_BASE_URL,
 } from "../lib/api";
-import { pushPromoClick, logSearch } from "@/lib/analytics";
+import { getProductSku, pushPromoClick, logSearch } from "@/lib/analytics";
 import { SearchIcon, VoiceMicIcon } from "@/components/HeaderIcons";
 import { useVoiceSearch } from "@/hooks/useVoiceSearch";
 
@@ -628,6 +628,8 @@ const SearchBottomSheet = forwardRef((props, ref) => {
           promo_name: item.title || "Search Product",
           location_id: "homepage",
           product_id: String(item.shopifyId || item.id || ""),
+          variant_id: String(item.variantId || ""),
+          sku: getProductSku(item),
           price: item.price,
           source:
             Platform.OS === "ios"
@@ -1093,6 +1095,8 @@ const SearchBottomSheet = forwardRef((props, ref) => {
                                 product_id: String(
                                   item.shopifyId || item.id || ""
                                 ),
+                                variant_id: String(item.variantId || ""),
+                                sku: getProductSku(item),
                                 price: item.price,
                                 source:
                                   Platform.OS === "ios"

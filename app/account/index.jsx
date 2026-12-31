@@ -57,6 +57,8 @@ export default function MyProfilePage() {
 
   const [customerId, setCustomerId] = useState("");
   const [milestones, setMilestones] = useState({ dob: "", doa: "" });
+  // Not editable here: the saved value (Complete profile form), for the Profile Updated event.
+  const [savedGender, setSavedGender] = useState("");
   const [savingMilestones, setSavingMilestones] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [infoModalVisible, setInfoModalVisible] = useState(false);
@@ -126,6 +128,7 @@ export default function MyProfilePage() {
 
         const serverForm = progData ? normalizeProgress(progData).formData : {};
         const mergedForm = mergeProfileForms(serverForm, cachedProfile?.formData || {});
+        setSavedGender(mergedForm.gender || "");
         if (mergedForm.date_of_birth || mergedForm.anniversary_date) {
           setMilestones((prev) => ({
             dob: mergedForm.date_of_birth || prev.dob || "",
@@ -176,7 +179,7 @@ export default function MyProfilePage() {
         trackProfileUpdated({
           step_1_date_of_birth: milestones.dob || "",
           step_1_anniversary_date: milestones.doa || "",
-          step_1_gender: "",
+          step_1_gender: savedGender || undefined, // left out when never given
           step_1_is_married: Boolean(milestones.doa),
         });
         Toast.show({ type: "success", text1: "Success", text2: "Your profile has been updated." });
@@ -231,7 +234,7 @@ export default function MyProfilePage() {
       trackProfileUpdated({
         step_1_date_of_birth: milestones.dob || "",
         step_1_anniversary_date: milestones.doa || "",
-        step_1_gender: "",
+        step_1_gender: savedGender || undefined, // left out when never given
         step_1_is_married: isMarried,
       });
 
